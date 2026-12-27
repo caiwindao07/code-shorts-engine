@@ -58,6 +58,24 @@ Rules that keep it deterministic and batchable:
 
 ## Performance
 
+Measured on a software-rendered headless Chrome (SwiftShader, no
+GPU), one voxel scene, 1080×1920: baseline 2.4 s/frame — an
+11-minute render for a 10-second episode. Capture format barely
+matters (PNG vs JPEG vs `canvas.toDataURL` within ~10%); the
+render itself is the bottleneck, and shadows are half of it
+(shadows off: 1.2 s/frame). What works, in order:
+
+- **Render the 3D layer at 540×960 and CSS-upscale it** under the
+  full-resolution text overlay: 0.92 s/frame with shadows at
+  1024. Voxel/flat-shaded scenes upscale cleanly; text stays
+  crisp because it never goes through the 3D buffer.
+- **24 fps instead of 30** for build timelapses and slow orbits:
+  20% fewer frames, no visible loss.
+- Together: ~3.7 minutes for 10 s instead of 11 — about 3×.
+  720×1280 with shadow 1024 is the quality step up (~1.3 s/frame).
+- On a machine with a real GPU these numbers collapse; benchmark
+  15 frames on the target machine before committing a queue.
+
 - Voxel scenes: use `InstancedMesh` (or merged geometry) per block
   type, not one mesh per block. Thousands of draw calls will crawl
   in headless software rendering.
