@@ -50,6 +50,23 @@ python examples/voxel_house.py --preview
 Output lands in `output/` as a 1080×1920, 30 fps H.264/AAC MP4 with
 loudness-normalized audio (-16 LUFS).
 
+## Use it as an agent skill
+
+This repo ships a self-contained [Agent Skill](https://agentskills.io)
+so Claude Code, Codex, Cursor, Copilot and other agents can make
+episodes for you:
+
+```bash
+npx skills add caiwindao07/code-shorts-engine --skill code-shorts
+```
+
+Then ask your agent: *"Make a 20-second short comparing the size of
+Earth and Jupiter."* The skill (`skills/code-shorts/`) bundles a
+standalone copy of the engine, a working template episode, and the
+hook/format rules learned from real channel analytics, so it works
+without cloning this repo. You still need Python 3.10+, Pillow,
+numpy, and ffmpeg.
+
 ## Examples
 
 | Script | What it draws | Length |
