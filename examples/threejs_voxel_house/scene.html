@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin:0; padding:0; width:1080px; height:1920px; overflow:hidden; background:#87b5e5; }
+  #c { display:block; width:1080px; height:1920px; }
+  .overlay { position:absolute; left:0; width:1080px; text-align:center;
+             font-family:"Noto Sans Display","Noto Sans","DejaVu Sans",sans-serif;
+             font-weight:900; color:#fff; pointer-events:none;
+             text-shadow:0 4px 0 rgba(8,20,28,.9), 0 0 18px rgba(8,20,28,.55); }
+  #title { top:44px; font-size:46px; letter-spacing:2px; }
+  #hook { top:170px; font-size:104px; line-height:1.18; }
+  #hook .accent { color:#ffd65c; }
+  #caption { top:1390px; }
+  #caption span { display:inline-block; background:rgba(8,26,34,.92);
+                  border:4px solid #ffc440; border-radius:34px;
+                  padding:26px 44px; font-size:56px; line-height:1.35; }
+  #cta { top:1660px; font-size:44px; color:#ffd65c; }
+  #progress { position:absolute; top:0; left:0; height:10px; background:#ffc440; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="progress"></div>
+<div class="overlay" id="title">VOXEL HOUSE, REAL 3D</div>
+<div class="overlay" id="hook">THIS HOUSE IS<br><span class="accent">BUILT BY CODE</span></div>
+<div class="overlay" id="caption"><span id="captionText"></span></div>
+<div class="overlay" id="cta">FOLLOW FOR DAILY VOXEL WORLDS</div>
+<script type="module">
+import * as THREE from 'three';
+
+const DUR = 10.0;
+const canvas = document.getElementById('c');
+const Q = new URLSearchParams(location.search);
+const RES = parseInt(Q.get('res') || '1080', 10);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.get('aa') !== '0', preserveDrawingBuffer: true });
+renderer.setSize(RES, RES * 16 / 9, false);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87b5e5);
+scene.fog = new THREE.Fog(0x87b5e5, 60, 140);
+
+const camera = new THREE.PerspectiveCamera(46, 1080 / 1920, 0.1, 300);
+
+const sun = new THREE.DirectionalLight(0xfff2d8, 2.6);
+sun.position.set(18, 26, 12);
+sun.castShadow = true;
+const SH = parseInt(Q.get('shadow') || '2048', 10); sun.shadow.mapSize.set(SH, SH);
+sun.shadow.camera.left = -22; sun.shadow.camera.right = 22;
+sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfe3ff, 0x5a7a4a, 0.9));
+
+// seeded rng
+let seed = 42;
+const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const matCache = {};
+const mat = (color) => matCache[color] ??= new THREE.MeshLambertMaterial({ color });
+
+// island: grass top, dirt under, tapering down
+const island = [];
+for (let x = -8; x <= 8; x++) for (let z = -8; z <= 8; z++) {
+  const d = Math.max(Math.abs(x), Math.abs(z));
+  if (d === 8 && rnd() < 0.55) continue;
+  island.push([x, 0, z, rnd() < 0.12 ? 0x69b84f : 0x5da244]);
+  island.push([x, -1, z, 0x8a5a33]);
+  if (d < 7) island.push([x, -2, z, 0x7a4e2c]);
+  if (d < 5) island.push([x, -3, z, 0x6b4426]);
+  if (d < 3) island.push([x, -4, z, 0x5c3a21]);
+  if (d < 1) island.push([x, -5, z, 0x4d301b]);
+}
+const islandMesh = new THREE.InstancedMesh(boxGeo, new THREE.MeshLambertMaterial(), island.length);
+{
+  const m = new THREE.Matrix4(), c = new THREE.Color();
+  island.forEach(([x, y, z, col], i) => {
+    m.makeTranslation(x, y, z);
+    islandMesh.setMatrixAt(i, m);
+    islandMesh.setColorAt(i, c.setHex(col));
+  });
+  islandMesh.receiveShadow = true;
+  scene.add(islandMesh);
+}
+
+// house blocks in build order: floor, walls, roof, door, windows, chimney
+const house = [];
+const W = 0xd9b380, W2 = 0xc9a06b, ROOF = 0xb0413e, ROOF2 = 0x9c3633;
+for (let x = -3; x <= 3; x++) for (let z = -2; z <= 2; z++)
+  house.push([x, 1, z, 0xa97c50]);                       // floor
+for (let y = 2; y <= 4; y++) {
+  for (let x = -3; x <= 3; x++) { house.push([x, y, -2, W]); house.push([x, y, 2, W2]); }
+  for (let z = -1; z <= 1; z++) { house.push([-3, y, z, W2]); house.push([3, y, z, W]); }
+}
+for (let x = -4; x <= 4; x++) { house.push([x, 5, -2, ROOF]); house.push([x, 5, 2, ROOF2]); }
+for (let x = -4; x <= 4; x++) { house.push([x, 6, -1, ROOF2]); house.push([x, 6, 1, ROOF]); }
+for (let x = -4; x <= 4; x++) house.push([x, 7, 0, ROOF]);
+house.push([0, 2, 2, 0x6b4426], [0, 3, 2, 0x6b4426]);    // door (overwrites wall visually)
+house.push([-2, 3, 2, 0xbfe8ff], [2, 3, 2, 0xbfe8ff]);   // windows
+house.push([2, 6, -1, 0x8d8d8d], [2, 7, -1, 0x7a7a7a], [2, 8, -1, 0x8d8d8d]); // chimney
+
+const houseGroup = new THREE.Group();
+const houseMeshes = house.map(([x, y, z, col]) => {
+  const mesh = new THREE.Mesh(boxGeo, mat(col));
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.visible = false;
+  houseGroup.add(mesh);
+  return mesh;
+});
+scene.add(houseGroup);
+
+// trees + flowers
+const deco = new THREE.Group();
+[[-7, -6], [7, -7], [-7, 6], [7, 6]].forEach(([x, z]) => {
+  for (let y = 1; y <= 3; y++) {
+    const trunk = new THREE.Mesh(boxGeo, mat(0x6b4426));
+    trunk.position.set(x, y, z); trunk.castShadow = true; deco.add(trunk);
+  }
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++)
+    for (let y = 4; y <= 5; y++) {
+      if (y === 5 && Math.abs(dx) + Math.abs(dz) > 1) continue;
+      const leaf = new THREE.Mesh(boxGeo, mat(rnd() < 0.3 ? 0x4e8f3a : 0x3f7d31));
+      leaf.position.set(x + dx, y, z + dz); leaf.castShadow = true; deco.add(leaf);
+    }
+});
+for (let i = 0; i < 26; i++) {
+  const f = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28),
+    mat([0xff6b81, 0xffd65c, 0xffffff, 0xff9f43][i % 4]));
+  f.position.set(Math.floor(rnd() * 15) - 7, 0.65, Math.floor(rnd() * 15) - 7);
+  deco.add(f);
+}
+scene.add(deco);
+
+// clouds
+const clouds = [];
+for (let i = 0; i < 6; i++) {
+  const g = new THREE.Group();
+  const cm = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+  for (let j = 0; j < 5; j++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(2.4 - j * 0.25, 0.8, 1.4), cm);
+    b.position.set(j * 1.5 - 3, rnd() * 0.5, rnd() * 1.2);
+    g.add(b);
+  }
+  g.position.set(rnd() * 70 - 35, 15 + rnd() * 7, rnd() * 50 - 35);
+  g.userData.baseX = g.position.x;
+  clouds.push(g); scene.add(g);
+}
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const CAPTIONS = [
+  [0.0, 3.2, 'ONE BLOCK AT A TIME'],
+  [3.2, 6.4, 'WALLS, ROOF, CHIMNEY'],
+  [6.4, 10.0, 'A WHOLE HOUSE IN 10 SECONDS'],
+];
+const hookEl = document.getElementById('hook');
+const capEl = document.getElementById('captionText');
+const ctaEl = document.getElementById('cta');
+const progEl = document.getElementById('progress');
+
+window.renderFrame = (t) => {
+  // build progress: blocks pop in with a drop, 0.6s..7.6s
+  const buildK = 0.20 + 0.80 * smooth((t - 0.15) / 7.2); // foundation already up in frame one
+  const shown = Math.floor(buildK * houseMeshes.length);
+  houseMeshes.forEach((mesh, i) => {
+    if (i < shown) {
+      mesh.visible = true;
+      const local = clamp((buildK * houseMeshes.length - i) / 6);
+      const drop = (1 - smooth(local)) * 2.2;
+      mesh.position.y = house[i][1] + drop;
+      const s = 0.6 + 0.4 * smooth(local);
+      mesh.scale.set(s, s, s);
+    } else mesh.visible = false;
+  });
+
+  clouds.forEach((g, i) => { g.position.x = ((g.userData.baseX + 35 + t * (0.35 + i * 0.07)) % 70) - 35; });
+
+  // sunset shift near the end
+  const dusk = smooth((t - 7.4) / 2.4);
+  scene.background.setHex(0x87b5e5).lerp(new THREE.Color(0xf2a65a), dusk * 0.75);
+  scene.fog.color.copy(scene.background);
+  sun.color.setHex(0xfff2d8).lerp(new THREE.Color(0xffb36b), dusk);
+  sun.intensity = lerp(2.6, 2.1, dusk);
+
+  // camera: start close, orbit + pull back
+  const reveal = smooth((t - 1.2) / 6.8);
+  const angle = lerp(0.45, 1.55, smooth(t / DUR));
+  const radius = lerp(19, 30, reveal);
+  const height = lerp(11, 16, reveal);
+  camera.position.set(Math.sin(angle) * radius, height, Math.cos(angle) * radius);
+  camera.lookAt(0, lerp(2.6, 2.0, reveal), 0);
+
+  hookEl.style.opacity = t < 2.6 ? clamp((2.6 - t) / 0.4) : 0;
+  ctaEl.style.opacity = t >= DUR - 2.2 ? clamp((t - (DUR - 2.2)) / 0.4) : 0;
+  for (const [t0, t1, text] of CAPTIONS)
+    if (t >= t0 && t < t1) capEl.textContent = text;
+  progEl.style.width = (1080 * t / DUR) + 'px';
+
+  renderer.render(scene, camera);
+};
+window.renderFrame(0);
+window.__ready = true;
+</script>
+</body>
+</html>

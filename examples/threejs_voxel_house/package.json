@@ -1,0 +1,1 @@
+{"dependencies":{"puppeteer":"^24.0.0","three":"^0.180.0"},"description":"Three.js voxel house short rendered frame-by-frame with headless Chrome + ffmpeg","name":"threejs-voxel-house-example","private":true,"scripts":{"preview":"node render.mjs --preview","render":"node render.mjs"},"type":"module"}
