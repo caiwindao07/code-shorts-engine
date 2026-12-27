@@ -65,7 +65,11 @@ Earth and Jupiter."* The skill (`skills/code-shorts/`) bundles a
 standalone copy of the engine, a working template episode, and the
 hook/format rules learned from real channel analytics, so it works
 without cloning this repo. You still need Python 3.10+, Pillow,
-numpy, and ffmpeg.
+numpy, and ffmpeg. The skill also documents an optional Three.js
+path for genuinely 3D episodes (voxel camera orbits, rotating
+planets, globe map stories) with the same deterministic frame
+contract and a Pillow fallback; see
+`skills/code-shorts/references/threejs-episodes.md`.
 
 ## Examples
 
@@ -155,6 +159,8 @@ stock assets are included or needed. Code is MIT licensed (see
 
 - Map-story example (2.5D tilted map, borders, routes, labels)
 - Episode-as-data queue runner (render a week of episodes from a manifest)
+- Three.js voxel example (camera orbit build timelapse; direction
+  documented in the skill, sample episode next)
 - Caption timing from narration word timestamps
 
 Contributions welcome — see `CONTRIBUTING.md`.
