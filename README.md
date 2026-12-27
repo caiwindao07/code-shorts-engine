@@ -77,6 +77,13 @@ contract and a Pillow fallback; see
 |---|---|---|
 | `examples/voxel_house.py` | Original blocky voxel island; a character mines, then builds a house block by block into sunset | 20 s |
 | `examples/cosmic_earth_sun.py` | Earth shrinks away as the Sun is revealed; 109 Earths cross its face; counter to 1.3 million | 20 s |
+| `examples/threejs_voxel_house/` | Same voxel house in real 3D (Three.js): blocks drop in, camera orbits, sunset shift; headless Chrome captures deterministic frames | 10 s |
+
+The Three.js example needs Node: `cd examples/threejs_voxel_house && npm install && node render.mjs`.
+It renders the 3D layer at 540×960 under a full-resolution text
+overlay (24 fps, shadow map 1024) — measured ~3.5× faster than
+full-res on software-rendered Chrome. See
+`skills/code-shorts/references/threejs-episodes.md` for the numbers.
 
 Both accept `--out`, `--narration`, `--music`, `--no-music`, `--fps`
 and `--preview`.
@@ -159,8 +166,6 @@ stock assets are included or needed. Code is MIT licensed (see
 
 - Map-story example (2.5D tilted map, borders, routes, labels)
 - Episode-as-data queue runner (render a week of episodes from a manifest)
-- Three.js voxel example (camera orbit build timelapse; direction
-  documented in the skill, sample episode next)
 - Caption timing from narration word timestamps
 
 Contributions welcome — see `CONTRIBUTING.md`.
