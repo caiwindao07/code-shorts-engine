@@ -1,8 +1,8 @@
 ---
 name: code-shorts
-description: Render vertical short videos (YouTube Shorts, TikTok, Reels) entirely with Python code — Pillow frames piped into ffmpeg, synthesized music, no editor, no stock footage, no AI video quota. Use when the user asks to make a faceless short, a map story, a size/scale comparison, a voxel or blocky build timelapse, a counting/data visualization short, or a batch/queue of daily short episodes.
+description: Render vertical short videos (YouTube Shorts, TikTok, Reels) entirely with code — Pillow frames piped into ffmpeg by default, optional Three.js path for 3D episodes, synthesized music, no editor, no stock footage, no AI video quota. Use when the user asks to make a faceless short, a map story, a size/scale comparison, a voxel or blocky build timelapse, a 3D globe/planet short, a counting/data visualization short, or a batch/queue of daily short episodes.
 license: MIT
-compatibility: Requires Python 3.10+, Pillow, numpy, and ffmpeg on PATH.
+compatibility: Requires Python 3.10+, Pillow, numpy, and ffmpeg on PATH. The optional Three.js path also needs Node and a headless Chrome.
 ---
 
 # Code Shorts
@@ -49,6 +49,18 @@ encoder, hook text, caption box, or music synth from scratch.
    and render the whole batch in one run. Read
    `references/format-rules.md` before building a queue.
 
+## Choosing the renderer
+
+Pillow is the default: light, deterministic, runs anywhere, right
+for data, counting, flat maps, and caption-led episodes. For
+genuinely 3D episodes — voxel builds the camera orbits, rotating
+planets, a globe that spins to the story's location — use the
+optional Three.js path in `references/threejs-episodes.md`: same
+deterministic `frame(t)` contract, headless Chrome captures each
+frame, hook/captions still composited with this skill's Pillow
+helpers. If WebGL or the headless browser fails, fall back to the
+Pillow version instead of blocking the queue.
+
 ## Hook rules (learned from real channel analytics)
 
 These decide whether anyone stays past the swipe:
@@ -90,3 +102,6 @@ These decide whether anyone stays past the swipe:
   `--no-music`, `--fps`, `--preview`.
 - `references/format-rules.md` — hook checklist, queue manifest,
   publishing and analytics rules.
+- `references/threejs-episodes.md` — optional 3D path: when to
+  choose Three.js over Pillow, deterministic headless capture,
+  performance rules, scene recipes, fallback.
